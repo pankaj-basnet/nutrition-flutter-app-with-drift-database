@@ -15,10 +15,10 @@ class MealSummarySection extends ConsumerWidget {
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: ExpansionTile(
         title: Text(meal.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text('Scheduled time: ${meal.time}'),
+        subtitle: const Text('Scheduled operational window'),
         trailing: IconButton(
           icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-          onPressed: () => ref.read(nutritionOpsProvider).deleteMeal(meal.id),
+          onPressed: () => ref.read(masterOpsProvider).deleteMeal(meal.id),
         ),
         children: [
           ListView.builder(

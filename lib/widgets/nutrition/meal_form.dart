@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:realdrift/providers/nutrition_provider.dart';
 
 class MealForm extends ConsumerStatefulWidget {
-  const MealForm({super.key});
+  final String planId;
+  const MealForm({super.key, required this.planId});
 
   @override
   ConsumerState<MealForm> createState() => _MealFormState();
@@ -12,12 +13,10 @@ class MealForm extends ConsumerStatefulWidget {
 class _MealFormState extends ConsumerState<MealForm> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _timeController = TextEditingController(text: '12:00');
 
   @override
   void dispose() {
     _nameController.dispose();
-    _timeController.dispose();
     super.dispose();
   }
 
@@ -35,10 +34,6 @@ class _MealFormState extends ConsumerState<MealForm> {
               decoration: const InputDecoration(labelText: 'Meal Title (e.g. Lunch)'),
               validator: (v) => v == null || v.isEmpty ? 'Required field missing' : null,
             ),
-            TextFormField(
-              controller: _timeController,
-              decoration: const InputDecoration(labelText: 'Time Configuration'),
-            ),
           ],
         ),
       ),
@@ -47,7 +42,8 @@ class _MealFormState extends ConsumerState<MealForm> {
         ElevatedButton(
           onPressed: () async {
             if (_formKey.currentState!.validate()) {
-              await ref.read(nutritionOpsProvider).createMeal(_nameController.text, _timeController.text);
+              // Standardized mutation method invocation parameters 
+              await ref.read(masterOpsProvider).createMeal(widget.planId, _nameController.text);
               if (mounted) Navigator.pop(context);
             }
           },

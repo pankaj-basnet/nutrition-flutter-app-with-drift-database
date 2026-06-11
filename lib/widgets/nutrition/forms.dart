@@ -1,67 +1,60 @@
+// lib/widgets/nutrition/forms.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:realdrift/providers/nutrition_provider.dart';
-import 'package:realdrift/widgets/nutrition/meal_component.dart';
-import 'package:realdrift/widgets/nutrition/meal_form.dart';
-import 'package:realdrift/widgets/nutrition/nutritional_plan_detail.dart';
+import 'package:realdrift/widgets/nutrition/meal_list_section.dart';
+import 'package:realdrift/widgets/nutrition/meal_dialog.dart';
+import 'package:realdrift/widgets/nutrition/log_history_screen.dart';
 
-/// Facade Entrypoint Interface reflecting wger functional layouts
-Widget getIngredientLogForm() => const IngredientLogScreen();
-
-class IngredientLogScreen extends ConsumerWidget {
-  const IngredientLogScreen({super.key});
-
-  void _showAddIngredientSheet(BuildContext context, WidgetRef ref, String mealId) async {
-    final ingredients = await ref.read(nutritionOpsProvider).getAllIngredients();
-    if (!context.mounted) return;
-
-    showModalBottomSheet(
-      context: context,
-      builder: (ctx) => ListView.builder(
-        itemCount: ingredients.length,
-        itemBuilder: (c, idx) {
-          final item = ingredients[idx];
-          return ListTile(
-            title: Text(item.name),
-            subtitle: Text('${item.energy} calories per 100g'),
-            trailing: const Icon(Icons.add_circle_outline),
-            onTap: () async {
-              await ref.read(nutritionOpsProvider).addIngredientToMeal(mealId, item.id, 150.0);
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-          );
-        },
-      ),
-    );
-  }
+class RealDriftMasterDashboard extends ConsumerWidget {
+  const RealDriftMasterDashboard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final streamAsync = ref.watch(mealsStreamProvider);
+    final activePlanId = ref.watch(selectedPlanIdProvider);
+
+    if (activePlanId == null) {
+      return const Scaffold(
+        body: Center(child: Text('No Active Strategy Profile Selected.')),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('RealDrift Local Logging'),
-        actions: const [Padding(padding: EdgeInsets.all(16), child: NutritionChipRow(kcal: 684))],
-      ),
-      body: streamAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Local DB Error: $err')),
-        data: (mealsList) => ListView.builder(
-          padding: const EdgeInsets.all(12),
-          itemCount: mealsList.length,
-          itemBuilder: (context, index) {
-            final mealObj = mealsList[index];
-            return MealSummarySection(
-              meal: mealObj,
-              onAddIngredient: () => _showAddIngredientSheet(context, ref, mealObj.id),
-            );
+        title: const Text('Operational Strategy View'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+                  ref.read(selectedPlanIdProvider.notifier).selectPlan(null);
+
+            Navigator.pop(context);
           },
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.assignment_ind_outlined),
+            onPressed: () => Navigator.push(
+              context, 
+              MaterialPageRoute(builder: (_) => const LogHistoryScreen()),
+            ),
+          )
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Active Strategy Profile Token: $activePlanId', style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 12),
+            // Component optimized to run seamlessly inside dashboards
+            MealListSection(planId: activePlanId),
+          ],
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => showDialog(context: context, builder: (_) => const MealForm()),
-        child: const Icon(Icons.add),
+        onPressed: () => showDialog(context: context, builder: (_) => MealDialog(planId: activePlanId)),
+        child: const Icon(Icons.playlist_add),
       ),
     );
   }

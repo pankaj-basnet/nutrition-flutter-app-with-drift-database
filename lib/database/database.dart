@@ -6,7 +6,14 @@ import 'package:path/path.dart' as p;
 
 part 'database.g.dart';
 
-// -- Tables Definitions --
+class NutritionalPlanTable extends Table {
+  TextColumn get id => text().withLength(min: 36, max: 36)();
+  TextColumn get description => text().withLength(min: 1, max: 100)();
+  IntColumn get dailyKcal => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
 
 class IngredientTable extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -16,8 +23,8 @@ class IngredientTable extends Table {
 
 class MealTable extends Table {
   TextColumn get id => text().withLength(min: 36, max: 36)();
+  TextColumn get planId => text().customConstraint('REFERENCES nutritional_plan_table(id) ON DELETE CASCADE')();
   TextColumn get name => text().withLength(min: 1, max: 50)();
-  TextColumn get time => text()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -27,15 +34,22 @@ class MealItemTable extends Table {
   TextColumn get id => text().withLength(min: 36, max: 36)();
   TextColumn get mealId => text().customConstraint('REFERENCES meal_table(id) ON DELETE CASCADE')();
   IntColumn get ingredientId => integer().customConstraint('REFERENCES ingredient_table(id) ON DELETE CASCADE')();
+  RealColumn get amount => real()(); // 4th column: Required choice for relational data tracking
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class LogItemTable extends Table {
+  TextColumn get id => text().withLength(min: 36, max: 36)();
+  TextColumn get mealId => text().customConstraint('REFERENCES meal_table(id) ON DELETE CASCADE')();
   RealColumn get amount => real()();
 
   @override
   Set<Column> get primaryKey => {id};
 }
 
-// -- Database Orchestration Engine --
-
-@DriftDatabase(tables: [IngredientTable, MealTable, MealItemTable])
+@DriftDatabase(tables: [NutritionalPlanTable, IngredientTable, MealTable, MealItemTable, LogItemTable])
 class RealDriftDatabase extends _$RealDriftDatabase {
   RealDriftDatabase() : super(_openLazyConnection());
 
@@ -45,10 +59,7 @@ class RealDriftDatabase extends _$RealDriftDatabase {
   @override
   MigrationStrategy get migration => MigrationStrategy(
         beforeOpen: (details) async {
-          // Enable foreign keys constraints in SQLite engine execution context
           await customStatement('PRAGMA foreign_keys = ON');
-          
-          // Seed minimalist baseline data if database is fresh
           final count = await select(ingredientTable).get();
           if (count.isEmpty) {
             await into(ingredientTable).insert(IngredientTableCompanion.insert(name: 'Oatmeal', energy: 389));
@@ -61,6 +72,7 @@ class RealDriftDatabase extends _$RealDriftDatabase {
 
 LazyDatabase _openLazyConnection() {
   return LazyDatabase(() async {
+    
     final dbFolder = await getApplicationDocumentsDirectory();
     final file = File(p.join(dbFolder.path, 'realdrift_local_storage.sqlite'));
     return NativeDatabase.createInBackground(file);
